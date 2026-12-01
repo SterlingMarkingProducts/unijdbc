@@ -114,6 +114,16 @@ if ($m['version'] -ne "`"$Version`"") { throw "Extension version is $($m['versio
 if ($m['jdbc'] -notmatch "'bundleVersion':'$([regex]::Escape($Version))'") { throw "jdbc descriptor bundleVersion does not match $Version" }
 if ($m['jdbc'] -notmatch "'bundleName':'com\.rs\.u2\.jdbc'") { throw 'jdbc descriptor bundleName is not com.rs.u2.jdbc' }
 
+# The admin form (U2.cfc this.dsn) and the jdbc descriptor must build the same connection string,
+# or datasources behave differently depending on how they were created.
+$cfcText = Read-ZipEntryText $workLex 'context/admin/dbdriver/U2.cfc'
+if ($cfcText -notmatch 'this\.dsn\s*=\s*"([^"]+)"') { throw 'Cannot find this.dsn in U2.cfc' }
+$cfcDsn = $Matches[1]
+if ($m['jdbc'] -notmatch "'connectionString':'([^']+)'") { throw 'Cannot find connectionString in the jdbc descriptor' }
+$descDsn = $Matches[1]
+if ($cfcDsn -ne $descDsn) { throw "Connection string mismatch:`n  U2.cfc     $cfcDsn`n  descriptor $descDsn" }
+Write-BuildLog "Connection string (U2.cfc = descriptor): $descDsn"
+
 $innerHash = $null
 $zip = [IO.Compression.ZipFile]::OpenRead($workLex)
 try {

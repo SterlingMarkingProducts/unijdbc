@@ -1,0 +1,14 @@
+# Build output (rebuilt by build.ps1; releases are published from dist\ but not committed)
+/build/
+/dist/
+
+# Java / driver trace and test output
+*.class
+uojlog*
+unijdbc-trace*.log
+trace-ps.log
+
+# Editor / OS
+.vscode/*.log
+Thumbs.db
+desktop.ini

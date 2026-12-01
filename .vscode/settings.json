@@ -1,0 +1,26 @@
+{
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+
+  "java.project.sourcePaths": ["driver/src", "driver/tools"],
+  "java.project.referencedLibraries": ["driver/vendor/*.jar"],
+  "java.project.outputPath": "build/vscode-bin",
+  "java.configuration.runtimes": [],
+
+  "[java]": {
+    "editor.formatOnSave": false,
+    "files.trimTrailingWhitespace": false
+  },
+
+  "search.exclude": {
+    "build/**": true,
+    "dist/**": true
+  },
+  "files.watcherExclude": {
+    "build/**": true,
+    "dist/**": true
+  },
+
+  "powershell.codeFormatting.preset": "OTBS",
+  "powershell.codeFormatting.useCorrectCasing": true
+}

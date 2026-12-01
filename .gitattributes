@@ -1,0 +1,12 @@
+* text=auto
+
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.cfc  text eol=crlf
+*.cfm  text eol=crlf
+*.mf   text eol=crlf
+
+*.jar binary
+*.lex binary
+*.zip binary
+*.png binary

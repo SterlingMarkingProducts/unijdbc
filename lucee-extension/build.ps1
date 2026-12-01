@@ -6,7 +6,7 @@
   A .lex is a zip:
     META-INF/MANIFEST.MF              extension descriptor (from src\META-INF\MANIFEST.template.mf)
     META-INF/logo.png                 admin icon
-    context/admin/dbdriver/U2.cfc     Lucee admin datasource form (adds the Client Encoding field)
+    context/admin/dbdriver/U2.cfc     Lucee admin datasource form (adds Client Encoding, Max Fetch Buffer, Max Fetch Columns)
     jars/com.rs.u2.jdbc-<v>.jar       the OSGi driver bundle
 
   The extension id 269E0BEE-614F-40D4-8F2940613E5FFF01 is permanent: it is what makes an upload

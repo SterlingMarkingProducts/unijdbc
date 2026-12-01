@@ -64,9 +64,9 @@ format-on-save for them).
 
 ## Patches in this build
 
-All 14 patched classes produce bytecode identical to the last hand-built jar
-(`C:\u2jdbc\com.rs.u2.jdbc-1.0.1.jar`, 2026-07-14). This was confirmed with `javap -c -p` when the
-project was consolidated.
+When the project was consolidated (1.0.3), all 14 patched classes produced bytecode identical to the last
+hand-built jar (`C:\u2jdbc\com.rs.u2.jdbc-1.0.1.jar`, 2026-07-14). This was confirmed with `javap -c -p`.
+Changes since then are listed in `CHANGELOG.md`.
 
 | Class | Change |
 |---|---|
@@ -74,7 +74,7 @@ project was consolidated.
 | `UniJDBCConnectionImpl` | Rollback of the pending transaction on close. JDBC 4 `close()`/`isValid()` semantics. `finalize()` no longer silently swallows close failures. Mutex wait method reconstructed from bytecode (JD-Core could not decompile it). Exposes the Cfg and DeciConfig for the ports below. |
 | `UniJDBCResultSetImpl` | `close()` on a closed ResultSet is a no-op (JDBC 4). |
 | `UniJDBCDatabaseMetaData` | `getDefaultTransactionIsolation()` reported READ_COMMITTED (a lie: UV sessions start at 0). CF10 reset every pooled connection to it, so UV took read locks during SELECT scans and aborted with 1502 on any locked record. |
-| `UniJDBCConnectionCfg`, `UniJDBCProtocolU2Impl` | **`pinisolation` URL property** (0, 1, 2, 4 or 8): pins the session isolation and ignores `setTransactionIsolation()` calls. For CF10, whose JRun pool hard-codes READ_COMMITTED. Plus JD-Core artefact repairs (int/boolean slot confusion on the wire). |
+| `UniJDBCConnectionCfg`, `UniJDBCProtocolU2Impl` | **`pinisolation` URL property** (0, 1, 2, 4 or 8): pins the session isolation and ignores `setTransactionIsolation()` calls. For CF10, whose JRun pool hard-codes READ_COMMITTED. A blank, non-numeric or non-positive `maxfetchbuff`/`maxfetchcols` keeps the driver default instead of throwing `NumberFormatException` (stock behaviour, which failed every connection on that datasource). Plus JD-Core artefact repairs (int/boolean slot confusion on the wire). |
 | `UniJDBCDATE`, `UniJDBCTIME`, `UniJDBCDateTime`, `UniJDBCDateFormatter` (new) | Calendar variants of `getDate`/`getTime`/`getTimestamp` and cross-type conversions (the vendor threw "Can not convert to : Date object", which broke Lucee's DateCast). `convertDateFormat` property ported from 5.4.3.1000. |
 | `UniJDBCBaseDecimal`, `UniJDBCConnection` | `DeciConfig` locale decimal separator, ported from 5.4.3.1000. |
 | `UniRPCSocket` | Hardened against races and double-close under load (ported from 5.4.3.1000). |
@@ -83,10 +83,69 @@ project was consolidated.
 ## Connection URL
 
 ```
-jdbc:rs-u2://<host>:<port>/<account>;dbmstype=UNIVERSE;user=..;password=..[;clientencoding=Cp1252][;pinisolation=0][;tracelevel=5;tracefile=C:/path/trace.log]
+jdbc:rs-u2://<host>:<port>/<account>;dbmstype=UNIVERSE;user=..;password=..[;clientencoding=Cp1252][;pinisolation=0][;maxfetchbuff=32000][;maxfetchcols=1000][;tracelevel=5;tracefile=C:/path/trace.log]
 ```
 
-The account goes after `/`, and options are separated with `;` (not `?` or `&`). Port 31438 is the `udcs` default.
+The account goes after `/`, and options are separated with `;` (not `?` or `&`). Option names are not
+case-sensitive, and URL options override the driver's built-in defaults.
+
+`maxfetchbuff` and `maxfetchcols` are the UCI fetch limits: how many bytes, and how many column values,
+the server may put in one fetch buffer. They are sent to the server when the connection opens. The
+driver defaults are 8192 bytes and 400 values. A result row longer than `maxfetchbuff` fails with
+`UniVerse/SQL: Row length exceeds buffer size` (UCI error 930122; *U2 ODBC Developer Guide* p. 18,
+*UCI Developer Guide* p. 18). Rocket's JDBC manual does not list these as URL properties, but the stock
+driver honours them (`UniJDBCDriver` URL parsing, then `UniJDBCConnectionCfg.applyCfg`), and
+`;maxfetchbuff=...;maxfetchcols=...` fixed a 930122 failure on CF10 in December 2026. A dictionary
+`DATATYPE` does not help with 930122: it only sets the column's declared precision, and JDBC still
+fetches the full value up to the buffer limit (*JDBC Developer Guide* p. 31).
+
+Port 31438 is the default port of the UniRPC daemon (`unirpcd`), which every U2 client service shares.
+The driver connects to the **`uvserver`** service for UniVerse (`UniJDBCTokens.UV_UCI_SERVICE`; `udserver`
+for UniData), the same UCI server that ODBC uses. `uvcs` and `udcs` are the UniObjects services and are not
+used by JDBC. The service must be listed in `unirpcservices` on the server, and its idle timeout there
+(default 3600 s) is how long an idle pooled connection survives before the server drops it.
+
+## Isolation levels on UniVerse
+
+What each level means on the server, so `pinisolation` and `<cftransaction isolation="...">` are chosen
+knowingly. Page numbers are from Rocket's UniVerse 11.3.5 manuals; our server runs 11.3.1.
+
+**Sessions start at level 0.** The BASIC User Guide says "the UniVerse default isolation level 0 is used"
+(p. 51), the User Reference shows a session's `SET.SQL` settings as `ISOLATION "0"` (p. 295), and this driver
+initialises UniVerse sessions at 0. *SQL Administration for DBAs* says the default is 1 (p. 91); that is the
+odd one out.
+
+The driver maps the JDBC constants to UniVerse levels in `UniJDBCProtocolU2Impl.setIsoLevel()`. What each
+level locks comes from *SQL Administration for DBAs* p. 91:
+
+| `pinisolation` / JDBC constant | UV level | SELECT takes | DELETE, INSERT, UPDATE take |
+|---|---|---|---|
+| `0` `TRANSACTION_NONE` | 0 NO.ISOLATION | no locks | update record lock (RU) |
+| `1` `TRANSACTION_READ_UNCOMMITTED` | 1 READ.UNCOMMITTED | no locks | RU |
+| `2` `TRANSACTION_READ_COMMITTED` | 2 READ.COMMITTED | shared record lock (RL) | RU |
+| `4` `TRANSACTION_REPEATABLE_READ` | 3 REPEATABLE.READ | RL | RU |
+| `8` `TRANSACTION_SERIALIZABLE` | 4 SERIALIZABLE | shared file lock (FS) | RU and intent file lock (IX) |
+
+If one statement would need more than `MAXRLOCK` record locks, UniVerse takes a file lock instead (p. 91).
+
+What that means in practice:
+
+- **The cost of 0 (and 1): dirty reads.** SELECT takes no locks, so it can return changes another session has
+  written but not yet committed: a BASIC program inside `BEGIN TRANSACTION`, or another JDBC connection with
+  autocommit off. If that transaction rolls back, the page showed data that never existed. We accept this
+  deliberately. It is what lets portal scans run past records the ERP has locked.
+- **Writes wait at every level.** UPDATE, INSERT and DELETE always need RU locks. A write that meets a record
+  another session has locked (for example a UniObjects desktop app's `READU`) waits for the SQL `LOCK.WAIT`
+  time, **3600 s by default** (User Reference p. 294). The User Reference lets clients `CALL` `SET.SQL` to change
+  `LOCK.WAIT` (p. 295, stated for ODBC; untested over JDBC). `pinisolation` does not help here.
+- **2 and above break directory files.** SELECT on type 1, 19 or 25 files is allowed only at level 0 or 1
+  (*SQL Reference* p. 98).
+- **No changes inside a transaction.** UniVerse refuses an isolation change inside a transaction:
+  `950604 Fatal error: ISOLATION level cannot be changed during a transaction` (*BASIC SQL Client Interface
+  Guide* p. 49). The stock driver says it defers the change until commit or rollback (*JDBC Developer Guide*
+  p. 41); `pinisolation` ignores the request altogether.
+- **Error 1502 is not in Rocket's manuals.** "Unable to continue. Aborting!" on a SELECT scan at level 2 that
+  meets a locked record is our own finding, from `docs/traces/cf10.txt` (July 2026).
 
 ## Manifest notes
 

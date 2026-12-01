@@ -1,0 +1,10 @@
+Manifest-Version: 1.0
+Built-Date: @BUILD_DATE@
+version: "@VERSION@"
+id: "269E0BEE-614F-40D4-8F2940613E5FFF01"
+name: "Universe"
+description: "JDBC Driver for the U2 Universe Database. Rocket uni-jdbc 2.161.2, Sterling patched build @VERSION@ (@GIT@)."
+category: "Datasource"
+lucee-core-version: "5.0.0.019"
+start-bundles: false
+jdbc: "[{'label':'Universe','id':'rs-u2','connectionString':'jdbc:rs-u2://{host}:{port}/{database};dbmstype=UNIVERSE;user={username};password={password};clientencoding={clientencoding}','class':'com.rs.u2.jdbc.UniJDBCDriver','bundleName':'com.rs.u2.jdbc','bundleVersion':'@VERSION@'}]"

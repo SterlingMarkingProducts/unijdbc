@@ -1,0 +1,159 @@
+2026-07-14 00:08:45.757 UniJDBCConnectionImpl#constructor#enter
+2026-07-14 00:08:45.757 Using default language
+2026-07-14 00:08:45.757 UniJDBCProtocolU2Impl#executeOpenDatabase()#start
+2026-07-14 00:08:45.758 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.758 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave:locked
+2026-07-14 00:08:45.758 properties:{tracelevel=5, clientencoding=Cp1252, tracefile=C:/u2jdbc/cf-trace.log, port=31438, host=192.168.11.50, nlsmap=NONE, dbmstype=UNIVERSE, user=root, account=WWWSMP}
+2026-07-14 00:08:45.758 UniJDBCConnectionCfg#configByHostname:enter
+2026-07-14 00:08:45.758  hostname ='192.168.11.50'
+2026-07-14 00:08:45.759 UniJDBCConnectionCfg#configByHostname:leave
+2026-07-14 00:08:45.759 UniJDBCProtocolU2Impl#connect():enter
+2026-07-14 00:08:45.777 making rpc connection-time:18 ms
+2026-07-14 00:08:45.777 username=root
+2026-07-14 00:08:45.814 logon-argument number:11
+2026-07-14 00:08:45.814 euroEnabled==true, new NULL value:'128'
+2026-07-14 00:08:45.814 logon to the account--time:37 ms
+2026-07-14 00:08:45.815 setup-options--time:1 ms
+2026-07-14 00:08:45.815 UniJDBCProtocolU2Impl#connect():leave:whole connect():56 ms
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:lock-released
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave
+2026-07-14 00:08:45.815 UniJDBCProtocolU2Impl#executeOpenDatabase()#end
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#constructor#leave
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#createStatement():enter
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#_createStatement():enter
+2026-07-14 00:08:45.815 UniJDBCProtocolU2Impl#duplicate()#start
+2026-07-14 00:08:45.815 UniJDBCProtocolU2Impl#duplicate()#end
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#_createStatement():leave
+2026-07-14 00:08:45.815 UniJDBCConnectionImpl#createStatement():leave
+2026-07-14 00:08:45.818 UniJDBCNativeSQL:parseSQLString(): entered
+2026-07-14 00:08:45.818 UniJDBCNativeSQL: getNewString() called:Select TEXT1 from "JDBC.TEST" where ID = '001';
+2026-07-14 00:08:45.818 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.818 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave:locked
+2026-07-14 00:08:45.818 Prepared: doExecuteAll()
+2026-07-14 00:08:45.818 UniJDBCProtocolU2Impl#doExecuteAll:enter
+2026-07-14 00:08:45.818 UniJDBCProtocolU2Impl#preExecute:enter
+2026-07-14 00:08:45.818 isExecuted:false, isSelect:false, isFetchInProg:false
+2026-07-14 00:08:45.818 UniJDBCProtocolU2Impl#preExecute:outSql:Select TEXT1 from "JDBC.TEST" where ID = '001';
+2026-07-14 00:08:45.818 UniJDBCProtocolU2Impl#preExecute:leave
+2026-07-14 00:08:45.82 callFlag received:2
+2026-07-14 00:08:45.82 callFlag is 2
+2026-07-14 00:08:45.82 UniJDBCProtocolU2Impl#doExecute:enter
+2026-07-14 00:08:45.82 UniJDBCProtocolU2Impl#executeSql:enter
+2026-07-14 00:08:45.82 UniJDBCProtocolU2Impl#serverExecuteSql:enter
+2026-07-14 00:08:45.821 exeIsoLevel(after-call):0
+2026-07-14 00:08:45.821 UniJDBCProtocolU2Impl#serverExecuteSql:leave-success
+2026-07-14 00:08:45.821 UniJDBCProtocolU2Impl#executeSql:leave
+2026-07-14 00:08:45.821 UniJDBCProtocolU2Impl#doExecute:leave
+2026-07-14 00:08:45.821 UniJDBCProtocolU2Impl#doExecuteAll:leave
+2026-07-14 00:08:45.821 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.821 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:lock-released
+2026-07-14 00:08:45.821 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave
+2026-07-14 00:08:45.821 UniJDBCProtocolU2Impl#getResultSetMetaData()#start
+2026-07-14 00:08:45.821 UniJDBCProtocolU2Impl#getResultSetMetaData()#end
+2026-07-14 00:08:45.822 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.823 UniJDBCProtocolU2Impl#serverFetch:enter
+2026-07-14 00:08:45.823 cursor:1,svrFetchedRows=1,rc=0,sc=0
+2026-07-14 00:08:45.824 UniJDBCProtocolU2Impl#serverFetch:leave-success
+2026-07-14 00:08:45.824 UniJDBCProtocolU2Impl#nextRow:leave-2
+2026-07-14 00:08:45.824 mHasNextRow=true,mRowCount=1
+2026-07-14 00:08:45.824 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.824 mHasNextRow=false,mRowCount=1
+2026-07-14 00:08:45.824 UniJDBCResultSetImpl#close():entercom.rs.u2.jdbc.UniJDBCResultSetImpl@491dad86
+2026-07-14 00:08:45.824 UniJDBCResultSetImpl#close():set mIsOpen to flase for rs:com.rs.u2.jdbc.UniJDBCResultSetImpl@491dad86
+2026-07-14 00:08:45.824 UniJDBCResultSetImpl#close():leavecom.rs.u2.jdbc.UniJDBCResultSetImpl@491dad86
+2026-07-14 00:08:45.824 UniJDBCStatement#close():entercom.rs.u2.jdbc.UniJDBCStatementImpl@653f5527
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave:locked
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:lock-released
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#removeFromStmtList():enter
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#removeFromStmtList():removed-flag:true,number of statement left:0
+2026-07-14 00:08:45.824 UniJDBCConnectionImpl#removeFromStmtList():leave
+2026-07-14 00:08:45.824 UniJDBCStatement#close():leave
+2026-07-14 00:08:45.825 UniJDBCConnectionImpl#createStatement():enter
+2026-07-14 00:08:45.826 UniJDBCConnectionImpl#_createStatement():enter
+2026-07-14 00:08:45.826 UniJDBCProtocolU2Impl#duplicate()#start
+2026-07-14 00:08:45.826 UniJDBCProtocolU2Impl#duplicate()#end
+2026-07-14 00:08:45.826 UniJDBCConnectionImpl#_createStatement():leave
+2026-07-14 00:08:45.826 UniJDBCConnectionImpl#createStatement():leave
+2026-07-14 00:08:45.826 UniJDBCNativeSQL:parseSQLString(): entered
+2026-07-14 00:08:45.826 UniJDBCNativeSQL: getNewString() called:Select TEXT1 from "JDBC.TEST";
+2026-07-14 00:08:45.826 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.826 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave:locked
+2026-07-14 00:08:45.826 Prepared: doExecuteAll()
+2026-07-14 00:08:45.826 UniJDBCProtocolU2Impl#doExecuteAll:enter
+2026-07-14 00:08:45.826 UniJDBCProtocolU2Impl#preExecute:enter
+2026-07-14 00:08:45.826 isExecuted:false, isSelect:false, isFetchInProg:false
+2026-07-14 00:08:45.826 UniJDBCProtocolU2Impl#preExecute:outSql:Select TEXT1 from "JDBC.TEST";
+2026-07-14 00:08:45.826 UniJDBCProtocolU2Impl#preExecute:leave
+2026-07-14 00:08:45.827 callFlag received:2
+2026-07-14 00:08:45.827 callFlag is 2
+2026-07-14 00:08:45.827 UniJDBCProtocolU2Impl#doExecute:enter
+2026-07-14 00:08:45.827 UniJDBCProtocolU2Impl#executeSql:enter
+2026-07-14 00:08:45.827 UniJDBCProtocolU2Impl#serverExecuteSql:enter
+2026-07-14 00:08:45.828 exeIsoLevel(after-call):0
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#serverExecuteSql:leave-success
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#executeSql:leave
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#doExecute:leave
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#doExecuteAll:leave
+2026-07-14 00:08:45.828 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.828 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:lock-released
+2026-07-14 00:08:45.828 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#getResultSetMetaData()#start
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#getResultSetMetaData()#end
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.828 UniJDBCProtocolU2Impl#serverFetch:enter
+2026-07-14 00:08:45.829 cursor:1,svrFetchedRows=12,rc=0,sc=0
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#serverFetch:leave-success
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-2
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=1
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=2
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=3
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=4
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=5
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=6
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=7
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=8
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=9
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=10
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=11
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:leave-1
+2026-07-14 00:08:45.829 mHasNextRow=true,mRowCount=12
+2026-07-14 00:08:45.829 UniJDBCProtocolU2Impl#nextRow:enter
+2026-07-14 00:08:45.829 mHasNextRow=false,mRowCount=12
+2026-07-14 00:08:45.829 UniJDBCResultSetImpl#close():entercom.rs.u2.jdbc.UniJDBCResultSetImpl@42d34916
+2026-07-14 00:08:45.829 UniJDBCResultSetImpl#close():set mIsOpen to flase for rs:com.rs.u2.jdbc.UniJDBCResultSetImpl@42d34916
+2026-07-14 00:08:45.829 UniJDBCResultSetImpl#close():leavecom.rs.u2.jdbc.UniJDBCResultSetImpl@42d34916
+2026-07-14 00:08:45.829 UniJDBCStatement#close():entercom.rs.u2.jdbc.UniJDBCStatementImpl@cbf22a
+2026-07-14 00:08:45.829 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.829 UniJDBCConnectionImpl#lockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave:locked
+2026-07-14 00:08:45.83 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:enter
+2026-07-14 00:08:45.83 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:lock-released
+2026-07-14 00:08:45.83 UniJDBCConnectionImpl#unlockSession():Thread:ajp-nio-127.0.0.1-8009-exec-137:leave
+2026-07-14 00:08:45.83 UniJDBCConnectionImpl#removeFromStmtList():enter
+2026-07-14 00:08:45.83 UniJDBCConnectionImpl#removeFromStmtList():removed-flag:true,number of statement left:0
+2026-07-14 00:08:45.83 UniJDBCConnectionImpl#removeFromStmtList():leave
+2026-07-14 00:08:45.83 UniJDBCStatement#close():leave

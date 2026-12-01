@@ -1,0 +1,20 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-SymbolicName: com.rs.u2.jdbc
+Bundle-Version: @VERSION@
+Bundle-Name: Rocket UniJDBC Driver (Sterling patched)
+Bundle-Description: Rocket uni-jdbc 2.161.2 with Sterling patches (HAWSER)
+Export-Package: com.rs.u2.jdbc,com.rs.u2.jdbcx
+DynamicImport-Package: *
+Require-Capability: osgi.ee;filter:="(&(|(osgi.ee=J2SE)(osgi.ee=JavaSE))(version>=1.8))"
+Automatic-Module-Name: com.rs.u2.jdbc
+Implementation-Title: Rocket UniJDBC Driver (Sterling patched)
+Implementation-Version: @VERSION@
+Implementation-Vendor: Rocket Software; patches by Sterling Marking Products
+Specification-Title: JDBC
+Specification-Version: 4.2
+X-Hawser-Base-Jar: uni-jdbc-2.161.2.jar
+X-Hawser-Base-Jar-SHA256: @BASE_SHA256@
+X-Hawser-Source: @GIT@
+X-Hawser-Built: @BUILD_DATE@
+X-Hawser-JDK: @JDK@

@@ -64,9 +64,9 @@ format-on-save for them).
 
 ## Patches in this build
 
-All 14 patched classes produce bytecode identical to the last hand-built jar
-(`C:\u2jdbc\com.rs.u2.jdbc-1.0.1.jar`, 2026-07-14). This was confirmed with `javap -c -p` when the
-project was consolidated.
+When the project was consolidated (1.0.3), all 14 patched classes produced bytecode identical to the last
+hand-built jar (`C:\u2jdbc\com.rs.u2.jdbc-1.0.1.jar`, 2026-07-14). This was confirmed with `javap -c -p`.
+Changes since then are listed in `CHANGELOG.md`.
 
 | Class | Change |
 |---|---|
@@ -74,7 +74,7 @@ project was consolidated.
 | `UniJDBCConnectionImpl` | Rollback of the pending transaction on close. JDBC 4 `close()`/`isValid()` semantics. `finalize()` no longer silently swallows close failures. Mutex wait method reconstructed from bytecode (JD-Core could not decompile it). Exposes the Cfg and DeciConfig for the ports below. |
 | `UniJDBCResultSetImpl` | `close()` on a closed ResultSet is a no-op (JDBC 4). |
 | `UniJDBCDatabaseMetaData` | `getDefaultTransactionIsolation()` reported READ_COMMITTED (a lie: UV sessions start at 0). CF10 reset every pooled connection to it, so UV took read locks during SELECT scans and aborted with 1502 on any locked record. |
-| `UniJDBCConnectionCfg`, `UniJDBCProtocolU2Impl` | **`pinisolation` URL property** (0, 1, 2, 4 or 8): pins the session isolation and ignores `setTransactionIsolation()` calls. For CF10, whose JRun pool hard-codes READ_COMMITTED. Plus JD-Core artefact repairs (int/boolean slot confusion on the wire). |
+| `UniJDBCConnectionCfg`, `UniJDBCProtocolU2Impl` | **`pinisolation` URL property** (0, 1, 2, 4 or 8): pins the session isolation and ignores `setTransactionIsolation()` calls. For CF10, whose JRun pool hard-codes READ_COMMITTED. A blank, non-numeric or non-positive `maxfetchbuff`/`maxfetchcols` keeps the driver default instead of throwing `NumberFormatException` (stock behaviour, which failed every connection on that datasource). Plus JD-Core artefact repairs (int/boolean slot confusion on the wire). |
 | `UniJDBCDATE`, `UniJDBCTIME`, `UniJDBCDateTime`, `UniJDBCDateFormatter` (new) | Calendar variants of `getDate`/`getTime`/`getTimestamp` and cross-type conversions (the vendor threw "Can not convert to : Date object", which broke Lucee's DateCast). `convertDateFormat` property ported from 5.4.3.1000. |
 | `UniJDBCBaseDecimal`, `UniJDBCConnection` | `DeciConfig` locale decimal separator, ported from 5.4.3.1000. |
 | `UniRPCSocket` | Hardened against races and double-close under load (ported from 5.4.3.1000). |
@@ -83,10 +83,21 @@ project was consolidated.
 ## Connection URL
 
 ```
-jdbc:rs-u2://<host>:<port>/<account>;dbmstype=UNIVERSE;user=..;password=..[;clientencoding=Cp1252][;pinisolation=0][;tracelevel=5;tracefile=C:/path/trace.log]
+jdbc:rs-u2://<host>:<port>/<account>;dbmstype=UNIVERSE;user=..;password=..[;clientencoding=Cp1252][;pinisolation=0][;maxfetchbuff=32000][;maxfetchcols=1000][;tracelevel=5;tracefile=C:/path/trace.log]
 ```
 
-The account goes after `/`, and options are separated with `;` (not `?` or `&`).
+The account goes after `/`, and options are separated with `;` (not `?` or `&`). Option names are not
+case-sensitive, and URL options override the driver's built-in defaults.
+
+`maxfetchbuff` and `maxfetchcols` are the UCI fetch limits: how many bytes, and how many column values,
+the server may put in one fetch buffer. They are sent to the server when the connection opens. The
+driver defaults are 8192 bytes and 400 values. A result row longer than `maxfetchbuff` fails with
+`UniVerse/SQL: Row length exceeds buffer size` (UCI error 930122; *U2 ODBC Developer Guide* p. 18,
+*UCI Developer Guide* p. 18). Rocket's JDBC manual does not list these as URL properties, but the stock
+driver honours them (`UniJDBCDriver` URL parsing, then `UniJDBCConnectionCfg.applyCfg`), and
+`;maxfetchbuff=...;maxfetchcols=...` fixed a 930122 failure on CF10 in December 2026. A dictionary
+`DATATYPE` does not help with 930122: it only sets the column's declared precision, and JDBC still
+fetches the full value up to the buffer limit (*JDBC Developer Guide* p. 31).
 
 Port 31438 is the default port of the UniRPC daemon (`unirpcd`), which every U2 client service shares.
 The driver connects to the **`uvserver`** service for UniVerse (`UniJDBCTokens.UV_UCI_SERVICE`; `udserver`

@@ -95,7 +95,7 @@ Rollback: install the previous `.lex` (from `dist\` or `archive\lex\`) and set `
 
 CF10 does not use OSGi. Copy `com.rs.u2.jdbc-<version>.jar` over the driver jar on the CF classpath
 (keep the original filename CF expects) and restart the ColdFusion service. For CF10 you probably also
-want `pinisolation=0` in the JDBC URL; see the driver README.
+want `pinisolation=0` in the JDBC URL; see [Isolation levels on UniVerse](driver/README.md#isolation-levels-on-universe) for what each level locks and what level 0 costs.
 
 ## Testing against UniVerse
 

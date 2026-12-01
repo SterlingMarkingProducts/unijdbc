@@ -86,7 +86,55 @@ project was consolidated.
 jdbc:rs-u2://<host>:<port>/<account>;dbmstype=UNIVERSE;user=..;password=..[;clientencoding=Cp1252][;pinisolation=0][;tracelevel=5;tracefile=C:/path/trace.log]
 ```
 
-The account goes after `/`, and options are separated with `;` (not `?` or `&`). Port 31438 is the `udcs` default.
+The account goes after `/`, and options are separated with `;` (not `?` or `&`).
+
+Port 31438 is the default port of the UniRPC daemon (`unirpcd`), which every U2 client service shares.
+The driver connects to the **`uvserver`** service for UniVerse (`UniJDBCTokens.UV_UCI_SERVICE`; `udserver`
+for UniData), the same UCI server that ODBC uses. `uvcs` and `udcs` are the UniObjects services and are not
+used by JDBC. The service must be listed in `unirpcservices` on the server, and its idle timeout there
+(default 3600 s) is how long an idle pooled connection survives before the server drops it.
+
+## Isolation levels on UniVerse
+
+What each level means on the server, so `pinisolation` and `<cftransaction isolation="...">` are chosen
+knowingly. Page numbers are from Rocket's UniVerse 11.3.5 manuals; our server runs 11.3.1.
+
+**Sessions start at level 0.** The BASIC User Guide says "the UniVerse default isolation level 0 is used"
+(p. 51), the User Reference shows a session's `SET.SQL` settings as `ISOLATION "0"` (p. 295), and this driver
+initialises UniVerse sessions at 0. *SQL Administration for DBAs* says the default is 1 (p. 91); that is the
+odd one out.
+
+The driver maps the JDBC constants to UniVerse levels in `UniJDBCProtocolU2Impl.setIsoLevel()`. What each
+level locks comes from *SQL Administration for DBAs* p. 91:
+
+| `pinisolation` / JDBC constant | UV level | SELECT takes | DELETE, INSERT, UPDATE take |
+|---|---|---|---|
+| `0` `TRANSACTION_NONE` | 0 NO.ISOLATION | no locks | update record lock (RU) |
+| `1` `TRANSACTION_READ_UNCOMMITTED` | 1 READ.UNCOMMITTED | no locks | RU |
+| `2` `TRANSACTION_READ_COMMITTED` | 2 READ.COMMITTED | shared record lock (RL) | RU |
+| `4` `TRANSACTION_REPEATABLE_READ` | 3 REPEATABLE.READ | RL | RU |
+| `8` `TRANSACTION_SERIALIZABLE` | 4 SERIALIZABLE | shared file lock (FS) | RU and intent file lock (IX) |
+
+If one statement would need more than `MAXRLOCK` record locks, UniVerse takes a file lock instead (p. 91).
+
+What that means in practice:
+
+- **The cost of 0 (and 1): dirty reads.** SELECT takes no locks, so it can return changes another session has
+  written but not yet committed: a BASIC program inside `BEGIN TRANSACTION`, or another JDBC connection with
+  autocommit off. If that transaction rolls back, the page showed data that never existed. We accept this
+  deliberately. It is what lets portal scans run past records the ERP has locked.
+- **Writes wait at every level.** UPDATE, INSERT and DELETE always need RU locks. A write that meets a record
+  another session has locked (for example a UniObjects desktop app's `READU`) waits for the SQL `LOCK.WAIT`
+  time, **3600 s by default** (User Reference p. 294). The User Reference lets clients `CALL` `SET.SQL` to change
+  `LOCK.WAIT` (p. 295, stated for ODBC; untested over JDBC). `pinisolation` does not help here.
+- **2 and above break directory files.** SELECT on type 1, 19 or 25 files is allowed only at level 0 or 1
+  (*SQL Reference* p. 98).
+- **No changes inside a transaction.** UniVerse refuses an isolation change inside a transaction:
+  `950604 Fatal error: ISOLATION level cannot be changed during a transaction` (*BASIC SQL Client Interface
+  Guide* p. 49). The stock driver says it defers the change until commit or rollback (*JDBC Developer Guide*
+  p. 41); `pinisolation` ignores the request altogether.
+- **Error 1502 is not in Rocket's manuals.** "Unable to continue. Aborting!" on a SELECT scan at level 2 that
+  meets a locked record is our own finding, from `docs/traces/cf10.txt` (July 2026).
 
 ## Manifest notes
 

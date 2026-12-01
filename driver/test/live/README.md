@@ -29,7 +29,8 @@ In the examples below, replace `uni-jdbc-PATCHED.jar` with `%JAR%`, and `.` with
 e.g.:  192.168.11.50 31438 WWWSMP root secret JDBCTEST 002
 ```
 
-Port 31438 is the U2 `udcs` default. `file`/`id` name a UV table + record you
+Port 31438 is the default UniRPC daemon port, shared by every U2 service (this driver uses the
+`uvserver` service; see the driver README). `file`/`id` name a UV table + record you
 can safely modify; create one with `CreateTestTable` first.
 
 URL format the driver expects (used by all tests):

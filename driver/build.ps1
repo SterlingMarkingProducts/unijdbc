@@ -8,7 +8,8 @@
     2. Compile only driver\src (the patched classes) against the stock jar, Java 8 bytecode.
     3. Unpack the stock jar, remove each patched class and its inner classes, drop in the compiled ones.
     4. Stamp the OSGi manifest from driver\osgi\MANIFEST.template.mf.
-    5. Package and run the offline verifier (driver\tools\VerifyJar.java). No DB connection is made.
+    5. Package, run the offline verifier (driver\tools\VerifyJar.java) and the offline regression
+       checks (driver\test\offline\OfflineChecks.java). No DB connection is made.
 
   Idempotent: intermediate output under build\driver is rebuilt from scratch every run.
   Refuses to overwrite an existing jar for the same version unless -Force.
@@ -151,6 +152,10 @@ Invoke-Native $jdk.Jar @('cfm', $workJar, $manifest, '-C', $stage, '.')
 Write-BuildLog 'Verifying jar (offline)' -Level STEP
 Invoke-Native $jdk.Javac (@($jdk.TargetArgs) + @('-nowarn', '-Xlint:-options', '-d', $toolsOut, (Join-Path $PSScriptRoot 'tools\VerifyJar.java')))
 Invoke-Native $jdk.Java @('-cp', $toolsOut, 'VerifyJar', $workJar, $Version, $classes)
+
+Write-BuildLog 'Running offline regression checks' -Level STEP
+Invoke-Native $jdk.Javac (@($jdk.TargetArgs) + @('-nowarn', '-Xlint:-options', '-cp', $workJar, '-d', $toolsOut, (Join-Path $PSScriptRoot 'test\offline\OfflineChecks.java')))
+Invoke-Native $jdk.Java @('-cp', ($toolsOut + [IO.Path]::PathSeparator + $workJar), 'OfflineChecks')
 
 Copy-Item $workJar $outJar -Force
 

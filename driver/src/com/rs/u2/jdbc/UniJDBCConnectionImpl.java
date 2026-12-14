@@ -822,7 +822,7 @@
 /*      */         if (this.mTrace.mLevel >= 2) {
 /*      */           this.mTrace.writeTrace("UniJDBCConnectionImpl#close():rolling back pending transaction before disconnect");
 /*      */         }
-/*      */         this.mProtocol.executeRollback();
+/*      */         rollbackBeforeDisconnect();
 /*      */       }
 /*      */     } catch (SQLException sQLException) {
 /*      */       if (this.mTrace.mLevel >= 1) {
@@ -1349,7 +1349,11 @@
 /* 1261 */       statement.setQueryTimeout(paramInt);
 /*      */       ResultSet resultSet;
 /* 1262 */       if (isUniverse()) {
-/* 1263 */         resultSet = statement.executeQuery("SELECT COUNT(*) FROM VOC;");
+/*      */         // A keyed read of one VOC record instead of COUNT(*): the count scanned
+/*      */         // the whole VOC on every validation, and at isolation 2 or higher a scan
+/*      */         // fails on any record another session has locked, so a healthy
+/*      */         // connection could be reported invalid.
+/* 1263 */         resultSet = statement.executeQuery("SELECT @ID FROM VOC WHERE @ID = 'VOC';");
 /*      */       } else {
 /* 1266 */         resultSet = statement.executeQuery("SELECT COUNT(*) FROM privilege;");
 /*      */       }
@@ -1480,15 +1484,41 @@
 /*      */ 
 /*      */ 
 /*      */   
+/*      */   // Rolls back the open transaction without starting a new one (the disconnect
+/*      */   // that follows would only discard it). Falls back to the vendor rollback for
+/*      */   // any other protocol implementation.
+/*      */   private void rollbackBeforeDisconnect() throws SQLException {
+/*      */     if (this.mProtocol instanceof UniJDBCProtocolU2Impl) {
+/*      */       ((UniJDBCProtocolU2Impl)this.mProtocol).executeRollbackForClose();
+/*      */     } else {
+/*      */       this.mProtocol.executeRollback();
+/*      */     }
+/*      */   }
+/*      */
 /*      */   public void abort(Executor paramExecutor) throws SQLException {
 /*      */     // JDBC 4.1 spec: abort() terminates the connection. No-op if already closed.
-/*      */     // We mark the connection closed synchronously so callers immediately see it
-/*      */     // as closed, then hand off the actual teardown to the Executor (or run
-/*      */     // inline if no executor was supplied).
-/*      */     if (!this.mIsOpen) return;
-/*      */     this.mIsOpen = false;
+/*      */     // The connection is marked closed under the same monitor close() uses, so the
+/*      */     // two cannot both tear the session down. The teardown itself (rollback, then
+/*      */     // disconnect) runs on the Executor, or inline when none is supplied, because
+/*      */     // it waits for the session lock and can block behind a stuck statement.
+/*      */     synchronized (this) {
+/*      */       if (!this.mIsOpen) return;
+/*      */       this.mIsOpen = false;
+/*      */       // The disconnect drops every server cursor; forget the statements without
+/*      */       // a round trip each.
+/*      */       this.mStmtList.removeAllElements();
+/*      */     }
 /*      */     Runnable teardown = new Runnable() {
 /*      */       public void run() {
+/*      */         try {
+/*      */           if (!mProtocol.getAutoCommit()) {
+/*      */             rollbackBeforeDisconnect();
+/*      */           }
+/*      */         } catch (SQLException sQLException) {
+/*      */           if (mTrace.mLevel >= 1) {
+/*      */             mTrace.writeTrace("UniJDBCConnectionImpl#abort():rollback failed:" + sQLException);
+/*      */           }
+/*      */         }
 /*      */         try {
 /*      */           mProtocol.executeCloseDatabase();
 /*      */         } catch (SQLException ignored) {

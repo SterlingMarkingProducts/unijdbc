@@ -63,7 +63,7 @@
 /*     */       // server is configured with a non-"." decimal (e.g. European "," locale), the
 /*     */       // raw value would fail BigDecimal parsing. Normalize to "." first.
 /*     */       String str2 = this.mConnection.getDeciConfig();
-/*     */       if (str2 != null && !str2.isEmpty()) {
+/*     */       if (str1 != null && str2 != null && !str2.isEmpty()) {
 /*     */         str1 = str1.replace(str2, ".");
 /*     */       }
 /*  62 */       if (str1 != null) {

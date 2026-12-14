@@ -271,8 +271,7 @@
 /* 262 */     if (this.mProtocol.getStatementType() == 3) {
 /*     */       int count = this.mProtocol.getUpdateCount();
 /*     */       this.mUpdateCount = count;
-/*     */       this.mProtocol.executeClose(this);
-/*     */       this.mCursorOpen = false;
+/*     */       closeCursorAfterWrite();
 /*     */       return count;
 /*     */     }
 /*     */     this.mUpdateCount = 0;
@@ -281,6 +280,24 @@
 /*     */ 
 /*     */ 
 /*     */   
+/*     */   // The write has already been applied on the server when this runs. If closing
+/*     */   // its cursor fails, throwing would report a completed write as failed and invite
+/*     */   // the caller to run it twice. Keep the count, leave mCursorOpen=true so close()
+/*     */   // retries the cursor close, and record the failure in the trace instead.
+/*     */   private void closeCursorAfterWrite() {
+/*     */     this.mCursorOpen = true;
+/*     */     try {
+/*     */       this.mProtocol.executeClose(this);
+/*     */       this.mCursorOpen = false;
+/*     */     } catch (SQLException sQLException) {
+/*     */       // no result set exists for a write; do not let getMoreResults() offer one
+/*     */       this.mResultSetReturned = true;
+/*     */       if (this.mTrace.mLevel >= 1) {
+/*     */         this.mTrace.writeTrace("UniJDBCStatement: cursor close after a completed write failed; will retry on close():" + sQLException);
+/*     */       }
+/*     */     }
+/*     */   }
+/*     */
 /*     */   public void close() throws SQLException {
 /* 271 */     if (this.mTrace.mLevel >= 5) {
 /* 272 */       this.mTrace.writeTrace("UniJDBCStatement#close():enter" + this);
@@ -467,8 +484,7 @@
 /* 446 */       this.mUpdateCount = this.mProtocol.getUpdateCount();
 /*     */       // UPDATE/INSERT/DELETE: close the server cursor immediately so it does not
 /*     */       // keep a record/file lock on the U2 server until the statement is closed.
-/*     */       this.mProtocol.executeClose(this);
-/*     */       this.mCursorOpen = false;
+/*     */       closeCursorAfterWrite();
 /* 448 */     } else if (i == 1 &&
 /* 449 */       this.mConnection.isUniverse()) {
 /* 450 */       this.mResultSetReturned = false;

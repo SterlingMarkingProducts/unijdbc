@@ -12,6 +12,7 @@ Rocket's `uni-jdbc-2.161.2.jar`, with Sterling fixes, repackaged as the OSGi bun
 | `osgi/MANIFEST.template.mf` | The jar manifest (OSGi headers + build provenance). |
 | `resources/` | Non-class files added to the jar. Currently `META-INF/services/java.sql.Driver`, so `DriverManager` auto-registers the driver outside OSGi (CF10, plain Java). The build refuses a resource that would overwrite a stock entry. |
 | `tools/VerifyJar.java` | Offline verifier run by every build. |
+| `test/offline/OfflineChecks.java` | Offline regression checks run by every build: the patched classes driven through stand-in connection and protocol objects, no server. |
 | `test/live/` | Manual JDBC tests and the in-engine `test-driver.cfm` page, against a real UniVerse (writes data: see its README). |
 | `docs/traces/` | Driver trace logs from the CF10 vs Lucee 7 isolation-level investigation (July 2026). |
 
@@ -70,13 +71,13 @@ Changes since then are listed in `CHANGELOG.md`.
 
 | Class | Change |
 |---|---|
-| `UniJDBCStatementImpl` | **Result-drain fix**: `getUpdateCount()` returns -1 once the result is a ResultSet, so CF/Lucee's drain loop ends instead of hanging after UPDATE/INSERT/DELETE. Cursor for DML closed immediately (no lingering server-side lock). `close()` is idempotent. |
-| `UniJDBCConnectionImpl` | Rollback of the pending transaction on close. JDBC 4 `close()`/`isValid()` semantics. `finalize()` no longer silently swallows close failures. Mutex wait method reconstructed from bytecode (JD-Core could not decompile it). Exposes the Cfg and DeciConfig for the ports below. |
+| `UniJDBCStatementImpl` | **Result-drain fix**: `getUpdateCount()` returns -1 once the result is a ResultSet, so CF/Lucee's drain loop ends instead of hanging after UPDATE/INSERT/DELETE. Cursor for DML closed immediately (no lingering server-side lock); if that close fails the write is still reported as done and `close()` retries it. `close()` is idempotent. |
+| `UniJDBCConnectionImpl` | Rollback of the pending transaction on close and on `abort()`, without opening a new one before the disconnect. JDBC 4 `close()`/`isValid()`/`abort()` semantics; `isValid()` reads one VOC record by key. `finalize()` no longer silently swallows close failures. Mutex wait method reconstructed from bytecode (JD-Core could not decompile it). Exposes the Cfg and DeciConfig for the ports below. |
 | `UniJDBCResultSetImpl` | `close()` on a closed ResultSet is a no-op (JDBC 4). |
 | `UniJDBCDatabaseMetaData` | `getDefaultTransactionIsolation()` reported READ_COMMITTED (a lie: UV sessions start at 0). CF10 reset every pooled connection to it, so UV took read locks during SELECT scans and aborted with 1502 on any locked record. |
-| `UniJDBCConnectionCfg`, `UniJDBCProtocolU2Impl` | **`pinisolation` URL property** (0, 1, 2, 4 or 8): pins the session isolation and ignores `setTransactionIsolation()` calls. For CF10, whose JRun pool hard-codes READ_COMMITTED. A blank, non-numeric or non-positive `maxfetchbuff`/`maxfetchcols` keeps the driver default instead of throwing `NumberFormatException` (stock behaviour, which failed every connection on that datasource). Plus JD-Core artefact repairs (int/boolean slot confusion on the wire). |
+| `UniJDBCConnectionCfg`, `UniJDBCProtocolU2Impl` | **`pinisolation` URL property** (0, 1, 2, 4 or 8): pins the session isolation and ignores `setTransactionIsolation()` calls. For CF10, whose JRun pool hard-codes READ_COMMITTED. A blank, non-numeric or non-positive `maxfetchbuff`/`maxfetchcols` keeps the driver default instead of throwing `NumberFormatException` (stock behaviour, which failed every connection on that datasource). `getTransactionIsolation()` reports a level set outside a transaction straight away. Plus JD-Core artefact repairs (int/boolean slot confusion on the wire, `byte` loop counters). |
 | `UniJDBCDATE`, `UniJDBCTIME`, `UniJDBCDateTime`, `UniJDBCDateFormatter` (new) | Calendar variants of `getDate`/`getTime`/`getTimestamp` and cross-type conversions (the vendor threw "Can not convert to : Date object", which broke Lucee's DateCast). `convertDateFormat` property ported from 5.4.3.1000. |
-| `UniJDBCBaseDecimal`, `UniJDBCConnection` | `DeciConfig` locale decimal separator, ported from 5.4.3.1000. |
+| `UniJDBCBaseDecimal`, `UniJDBCConnection` | `DeciConfig` locale decimal separator, ported from 5.4.3.1000 (null-safe). |
 | `UniRPCSocket` | Hardened against races and double-close under load (ported from 5.4.3.1000). |
 | `UniJDBCSqliConnReUsableConnection` | Refresh failures on return-to-pool are reported to the pool listener, so stale or lock-holding connections get evicted. |
 

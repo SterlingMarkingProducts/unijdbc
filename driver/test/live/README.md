@@ -11,6 +11,21 @@ Standalone tests for the patched Rocket UniJDBC driver (`driver/src`).
 All were validated (July 2026) against UniVerse 11.3 from a Windows box running the same
 Java 8 as the ColdFusion 10 / Lucee servers.
 
+## The short way: run-tests.cmd
+
+`run-tests.cmd` compiles every test against `dist\<VERSION>\com.rs.u2.jdbc-<VERSION>.jar`, asks for the
+password (never saved) and runs the tests in order, ending with one pass/fail line.
+
+```cmd
+driver\test\live\run-tests.cmd          all tests
+driver\test\live\run-tests.cmd setup    create the JDBCTEST table first
+driver\test\live\run-tests.cmd quick    TestDrainLoop and TestLaterFixes only
+```
+
+Server, account, table and jar are set at the top of the file, or with `set U2_HOST=...` (also
+`U2_PORT`, `U2_ACCOUNT`, `U2_USER`, `U2_FILE`, `U2_ID`, `U2_JAR`, `U2_DATEFILE`, `U2_DATECOL`) before
+running it. The rest of this page is the same thing by hand.
+
 ## Compile
 
 From this folder, against a built jar (adjust the version):

@@ -2,6 +2,32 @@
 
 Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descriptor `bundleVersion`.
 
+## 1.0.5 (2026-12-14)
+
+Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.5"`.
+
+Fixes from the December 2026 code audit. Verified offline only (compile, `VerifyJar`, `OfflineChecks`);
+not yet run against UniVerse. Run `driver/test/live/TestLaterFixes` before deploying.
+
+- Driver: a cursor-close failure after a completed UPDATE/INSERT/DELETE no longer makes
+  `executeUpdate()`/`execute()` throw. The row was already written, so a caller that retried would
+  have written twice. The failure is traced and the close is retried by `Statement.close()`.
+- Driver: `Connection.close()` rolls back only when a transaction is actually open. It used to start
+  a fresh server transaction straight after the rollback, just before disconnecting.
+- Driver: `Connection.abort()` rolls back the pending transaction and drops the statement list before
+  disconnecting, and no longer races `close()`.
+- Driver: `isValid()` on UniVerse reads one VOC record by key instead of counting the whole VOC file.
+- Driver: `getTransactionIsolation()` reports the level given to `setTransactionIsolation()` when no
+  transaction is open. It used to keep reporting the previous level until the next statement ran.
+- Driver: `DeciConfig` with a value the driver cannot decode gives SQL NULL instead of
+  `NullPointerException`.
+- Driver: JD-Core artefact repair in `UniJDBCConnectionCfg.loadDefaultProperties()` (`byte` loop counter
+  over tables of up to 95 entries; one more entry past 127 would have looped forever).
+- Build: `driver/test/offline/OfflineChecks.java` runs in every driver build, after `VerifyJar`.
+  It covers the result-drain contract, the write/close fix, `DeciConfig` and isolation, with no server.
+- Test: `driver/test/live/TestLaterFixes.java` covers `isValid()`, rows wider than 127 bytes,
+  isolation get/set and `pinisolation`, and optionally a DATE column.
+
 ## 1.0.4 (2026-12-01)
 
 Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.4"`.

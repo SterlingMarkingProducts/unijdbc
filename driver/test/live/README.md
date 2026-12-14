@@ -1,7 +1,7 @@
 # UniJDBC driver live test harness
 
 > **These tests write to UniVerse.** `CreateTestTable` runs CREATE TABLE and INSERT.
-> `TestDrainLoop`, `TestRealUpdate`, `TestPreparedLikeCF` and `test-driver.cfm` run UPDATEs. `TestUniJDBC` runs a no-op UPDATE.
+> `TestDrainLoop`, `TestRealUpdate`, `TestPreparedLikeCF`, `TestLaterFixes` and `test-driver.cfm` run UPDATEs. `TestUniJDBC` runs a no-op UPDATE.
 > Never point them at a production account (SMP, SMP.ACC). Use a dedicated test account and
 > table, set up and approved by the ERP admin (Mark Manning). They are deliberately **not** part of
 > the build pipeline. The pipeline's checks are offline (`driver/tools/VerifyJar.java`) and against
@@ -46,6 +46,7 @@ URL format the driver expects (used by all tests):
 | `TestUniJDBC` | Connectivity, JDBC 4 close/isValid idempotency, rollback-on-close (no-op UPDATE) | seconds |
 | `TestRealUpdate` | Real data-mutating UPDATEs, autoCommit true and false, rollback-on-close verified by read-back | seconds |
 | `TestPreparedLikeCF` | PreparedStatement.execute() path exactly as CF calls it, incl. connection reuse and `?` parameter binding | seconds |
+| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`. Added in 1.0.5 and **not yet run against a server**. | seconds |
 
 Example:
 
@@ -55,6 +56,7 @@ java -cp ".;uni-jdbc-PATCHED.jar" TestDrainLoop     192.168.11.50 31438 WWWSMP r
 java -cp ".;uni-jdbc-PATCHED.jar" TestUniJDBC       192.168.11.50 31438 WWWSMP root secret JDBCTEST 002
 java -cp ".;uni-jdbc-PATCHED.jar" TestRealUpdate    192.168.11.50 31438 WWWSMP root secret JDBCTEST 002
 java -cp ".;uni-jdbc-PATCHED.jar" TestPreparedLikeCF 192.168.11.50 31438 WWWSMP root secret JDBCTEST 002
+java -cp ".;uni-jdbc-PATCHED.jar" TestLaterFixes   192.168.11.50 31438 WWWSMP root secret JDBCTEST 002
 ```
 
 (`.;jar` classpath is Windows syntax; on Linux/Mac use `.:jar`.)

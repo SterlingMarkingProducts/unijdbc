@@ -3315,6 +3315,23 @@
 /*      */     } 
 /*      */   }
 /*      */   
+/*      */   // Rollback for close()/abort(): unlike executeRollback() it does not start a
+/*      */   // new transaction afterwards, which the disconnect that follows would only
+/*      */   // throw away. A no-op in auto-commit mode.
+/*      */   public synchronized void executeRollbackForClose() throws SQLException {
+/*      */     if (!this.mConnection.lockSession())
+/*      */       throw this.mMsgFactory.createException(951041);
+/*      */     try {
+/*      */       if (!this.mConfig.autoCommit && this.txStarted) {
+/*      */         if (rollbackTransaction() != 0)
+/*      */           throwException();
+/*      */         this.txStarted = false;
+/*      */       }
+/*      */     } finally {
+/*      */       this.mConnection.unlockSession();
+/*      */     }
+/*      */   }
+/*      */
 /*      */   public synchronized void executeCloseDatabase() throws SQLException {
 /*      */     if (!this.mConnection.lockSession())
 /*      */       throw this.mMsgFactory.createException(951041); 
@@ -3816,6 +3833,11 @@
 /*      */         return;
 /*      */       case 108:
 /*      */         this.mConfig.procIsoLevel = paramInt2;
+/*      */         // Outside a transaction the requested level is the one the next execute
+/*      */         // uses, so report it from getTransactionIsolation() as well. Inside a
+/*      */         // transaction actIsoLevel stays at the level the server confirmed.
+/*      */         if (!this.txStarted)
+/*      */           this.mConfig.actIsoLevel = paramInt2;
 /*      */         return;
 /*      */     } 
 /*      */     addAndThrowException(930033);

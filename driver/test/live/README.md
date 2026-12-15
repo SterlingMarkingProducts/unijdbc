@@ -26,6 +26,19 @@ Server, account, table and jar are set at the top of the file, or with `set U2_H
 `U2_PORT`, `U2_ACCOUNT`, `U2_USER`, `U2_FILE`, `U2_ID`, `U2_JAR`, `U2_DATEFILE`, `U2_DATECOL`) before
 running it. The rest of this page is the same thing by hand.
 
+To include the date check, after `setup`:
+
+```cmd
+set U2_DATEFILE=JDBCTEST
+set U2_DATECOL=TEST_DATE
+driver\test\live\run-tests.cmd quick
+```
+
+`TestLaterFixes` checks the first non-empty date it reads, and the row order isn't fixed, so it can
+land on any of the three rows. To test a real dictionary date on a plain file as well (the path the
+portals use; read-only), point it at one, for example `U2_DATEFILE=GGDLRONLINE` and
+`U2_DATECOL=ORDERDATE` in `WWWSMP` (a `D2` A-descriptor with no SQL type in its dictionary).
+
 ## Compile
 
 From this folder, against a built jar (adjust the version):
@@ -56,12 +69,12 @@ URL format the driver expects (used by all tests):
 
 | Test | What it proves | Run time |
 |---|---|---|
-| `CreateTestTable` | Makes the throwaway `JDBCTEST` table (ID, TEXT) with 3 rows | once, as setup |
+| `CreateTestTable` | Makes the throwaway `JDBCTEST` table (ID, TEXT, TEST_DATE, TEST_TIME) with 3 rows. The dates and times are edge cases: day 0 (31 Dec 1967), a date before 1968, midnight and 23:59:59. A `JDBCTEST` made before these columns existed needs `setup` again. | once, as setup |
 | `TestDrainLoop` | **The critical regression test.** Runs CF/Lucee's exact result-drain loop after an UPDATE. Stock driver: loop never terminates (`getUpdateCount()` never returns -1) = the "UPDATE succeeds but request hangs forever" bug. Patched: terminates in 2 iterations. | seconds |
 | `TestUniJDBC` | Connectivity, JDBC 4 close/isValid idempotency, rollback-on-close (no-op UPDATE) | seconds |
 | `TestRealUpdate` | Real data-mutating UPDATEs, autoCommit true and false, rollback-on-close verified by read-back | seconds |
 | `TestPreparedLikeCF` | PreparedStatement.execute() path exactly as CF calls it, incl. connection reuse and `?` parameter binding | seconds |
-| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`. Added in 1.0.5 and **not yet run against a server**. | seconds |
+| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`; after `setup`, use `JDBCTEST TEST_DATE`. Added in 1.0.5 and **not yet run against a server**. | seconds |
 
 Example:
 

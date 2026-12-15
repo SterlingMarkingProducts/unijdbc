@@ -2,6 +2,13 @@
 
 Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descriptor `bundleVersion`.
 
+## Unreleased
+
+- Test: `CreateTestTable` adds `TEST_DATE` (DATE) and `TEST_TIME` (TIME) columns with edge-case values
+  (31 Dec 1967 = day 0, 1 Jul 1965 = day -913, 00:00:00 and 23:59:59), so `TestLaterFixes`' date
+  check has data: `U2_DATEFILE=JDBCTEST`, `U2_DATECOL=TEST_DATE`. Run `run-tests.cmd setup` again to
+  rebuild an existing `JDBCTEST`. Test-only: the driver and extension are unchanged.
+
 ## 1.0.5 (2026-12-14)
 
 Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.5"`.

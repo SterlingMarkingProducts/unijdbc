@@ -33,12 +33,14 @@ SQL-ready dictionary (`ID` = attribute 0, `TEXT` = 2, `LINE2` = 3, SQL types in 
 test has run against it. `ALTER TABLE` is refused there ("Unable to read \"JDBCTEST\" from UV_TABLES.
 It is not an SQL table."), and `setup` is meant for an account where `JDBCTEST` doesn't exist yet.
 
-To give it the date and time columns, add two dictionary records at TCL in `WWWSMP`. Copy the
+To give it the date and time columns, add two dictionary records at TCL in `WWWSMP`. `WWWSMP` is a
+PICK-flavor account, where `COPY` takes the Pick form and prompts `TO:`; `ICOPY` takes the `FROM`/`TO`
+form in any flavor (UniVerse 11.2.3+). Copy the
 `TEXT` definition, then edit the copy. Field 7 (association) holds `@INSERT` in the copy; `C/@INSERT//`
 empties it, which avoids typing a blank line in ED:
 
 ```
-COPY FROM DICT JDBC.TEST TO DICT JDBC.TEST TEXT,TEST_DATE TEXT,TEST_TIME
+ICOPY FROM DICT JDBC.TEST TO DICT JDBC.TEST TEXT,TEST_DATE TEXT,TEST_TIME
 ED DICT JDBC.TEST TEST_DATE       then: 2, R 4, 3, R D, 4, R TEST_DATE, 5, R 11R, 7, C/@INSERT//, 8, R DATE, FI
 ED DICT JDBC.TEST TEST_TIME       then: 2, R 5, 3, R MTS, 4, R TEST_TIME, 5, R 8R, 7, C/@INSERT//, 8, R TIME, FI
 UPDATE JDBC.TEST SET TEST_DATE = '15 DEC 2026', TEST_TIME = '14:30:15' WHERE ID = '002';

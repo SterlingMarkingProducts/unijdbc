@@ -7,7 +7,9 @@ Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descr
 Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.6"`, and Lucee datasources need
 `;pinisolation=0` (see below).
 
-The driver classes are the same as 1.0.5; only the version stamp differs. Not yet built or installed.
+The driver classes are the same as 1.0.5; only the version stamp differs. Built and installed on Lucee 7 on
+2026-12-15: with `;pinisolation=0` on the datasource, every step of `test-driver.cfm` passed, including the
+full-table scan and DATE column that failed without the pin. Not yet run inside CF10.
 
 - Extension: Pin Isolation field in the admin datasource form (`U2.cfc`) and the jdbc descriptor, passed
   as `pinisolation`, default 0. Lucee moves a connection to READ_COMMITTED when a `<cftransaction>` ends,

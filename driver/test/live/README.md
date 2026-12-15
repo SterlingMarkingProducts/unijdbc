@@ -26,6 +26,43 @@ Server, account, table and jar are set at the top of the file, or with `set U2_H
 `U2_PORT`, `U2_ACCOUNT`, `U2_USER`, `U2_FILE`, `U2_ID`, `U2_JAR`, `U2_DATEFILE`, `U2_DATECOL`) before
 running it. The rest of this page is the same thing by hand.
 
+### JDBCTEST on smpaixprd is a plain file, not an SQL table
+
+In `WWWSMP`, `JDBCTEST` is a **Q-pointer to `JDBC.TEST`**, a plain hashed file from 2009 with an
+SQL-ready dictionary (`ID` = attribute 0, `TEXT` = 2, `LINE2` = 3, SQL types in field 8). Every live
+test has run against it. `ALTER TABLE` is refused there ("Unable to read \"JDBCTEST\" from UV_TABLES.
+It is not an SQL table."), and `setup` is meant for an account where `JDBCTEST` doesn't exist yet.
+
+To give it the date and time columns, add two dictionary records at TCL in `WWWSMP`. `WWWSMP` is a
+PICK-flavor account, where `COPY` takes the Pick form and prompts `TO:`; `ICOPY` takes the `FROM`/`TO`
+form in any flavor (UniVerse 11.2.3+). Copy the
+`TEXT` definition, then edit the copy. Field 7 (association) holds `@INSERT` in the copy; `C/@INSERT//`
+empties it, which avoids typing a blank line in ED:
+
+```
+ICOPY FROM DICT JDBC.TEST TO DICT JDBC.TEST TEXT,TEST_DATE TEXT,TEST_TIME
+ED DICT JDBC.TEST TEST_DATE       then: 2, R 4, 3, R D, 4, R TEST_DATE, 5, R 11R, 7, C/@INSERT//, 8, R DATE, FI
+ED DICT JDBC.TEST TEST_TIME       then: 2, R 5, 3, R MTS, 4, R TEST_TIME, 5, R 8R, 7, C/@INSERT//, 8, R TIME, FI
+UPDATE JDBC.TEST SET TEST_DATE = '15 DEC 2026', TEST_TIME = '14:30:15' WHERE ID = '002';
+```
+
+Field 8 is the SQL type, which reaches JDBC (`DATE`/`TIME` are written the same in dictionaries and
+SQL: UniVerse JDBC Developer Guide p. 30). `D`/`11R` and `MTS`/`8R` are what UniVerse SQL generates for
+`DATE`/`TIME` columns (SQL Reference p. 26). Date literals use month names (SQL Reference p. 150).
+
+Then include the date check:
+
+```cmd
+set U2_DATEFILE=JDBCTEST
+set U2_DATECOL=TEST_DATE
+driver\test\live\run-tests.cmd quick
+```
+
+`TestLaterFixes` checks the first non-empty date it reads, and the row order isn't fixed, so it can
+land on any of the three rows. To test a real dictionary date on a plain file as well (the path the
+portals use; read-only), point it at one, for example `U2_DATEFILE=GGDLRONLINE` and
+`U2_DATECOL=ORDERDATE` in `WWWSMP` (a `D2` A-descriptor with no SQL type in its dictionary).
+
 ## Compile
 
 From this folder, against a built jar (adjust the version):
@@ -56,12 +93,12 @@ URL format the driver expects (used by all tests):
 
 | Test | What it proves | Run time |
 |---|---|---|
-| `CreateTestTable` | Makes the throwaway `JDBCTEST` table (ID, TEXT) with 3 rows | once, as setup |
+| `CreateTestTable` | Makes the throwaway `JDBCTEST` table (ID, TEXT, TEST_DATE, TEST_TIME) with 3 rows. The dates and times are edge cases: day 0 (31 Dec 1967), a date before 1968, midnight and 23:59:59. For a new account only: on smpaixprd `JDBCTEST` already exists as a plain file (see below). | once, as setup |
 | `TestDrainLoop` | **The critical regression test.** Runs CF/Lucee's exact result-drain loop after an UPDATE. Stock driver: loop never terminates (`getUpdateCount()` never returns -1) = the "UPDATE succeeds but request hangs forever" bug. Patched: terminates in 2 iterations. | seconds |
 | `TestUniJDBC` | Connectivity, JDBC 4 close/isValid idempotency, rollback-on-close (no-op UPDATE) | seconds |
 | `TestRealUpdate` | Real data-mutating UPDATEs, autoCommit true and false, rollback-on-close verified by read-back | seconds |
 | `TestPreparedLikeCF` | PreparedStatement.execute() path exactly as CF calls it, incl. connection reuse and `?` parameter binding | seconds |
-| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`. Added in 1.0.5; passed against UniVerse 11.3 on 2026-12-15, DATE check included. | seconds |
+| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`; after `setup`, use `JDBCTEST TEST_DATE`. Added in 1.0.5. **Passed against smpaixprd on 2026-12-15**, including the date check on `JDBCTEST TEST_DATE` (user report). | seconds |
 
 Example:
 

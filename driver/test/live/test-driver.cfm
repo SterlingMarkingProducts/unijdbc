@@ -8,8 +8,10 @@
           Add &datecol=TEST_DATE (a DATE column in the same table) to run step 7.
 
   Steps 6-8 cover the later fixes: rows wider than 127 bytes and a full-table scan
-  (the scan is also the CF10 isolation check: without ;pinisolation=0 it can abort
-  with "Unable to continue. Aborting!"), DATE columns, and repeated pool reuse.
+  (the scan is also the isolation check: without ;pinisolation=0 in the datasource
+  connection string it aborts with "Unable to continue. Aborting!" on CF10, and on
+  Lucee once the connection has been through a cftransaction), DATE columns, and
+  repeated pool reuse.
 
   How to read it: output is flushed BEFORE each test runs. The pre-patch bug
   hangs the request inside the engine's result-drain loop after any UPDATE,
@@ -66,8 +68,13 @@
     <cfset drvLoc = drvClass.getProtectionDomain().getCodeSource().getLocation().toString()>
     <cfoutput><p class="ok">[0] Driver resolved from: #htmlEditFormat(drvLoc)#</p></cfoutput>
     <cftry>
-        <cfset drvJar = createObject("java", "java.util.jar.JarFile").init(
-            createObject("java", "java.io.File").init(drvClass.getProtectionDomain().getCodeSource().getLocation().toURI()))>
+        <!--- CF gives a file: URL here, Lucee a plain Windows path --->
+        <cfif left(drvLoc, 5) eq "file:">
+            <cfset drvFile = createObject("java", "java.io.File").init(drvClass.getProtectionDomain().getCodeSource().getLocation().toURI())>
+        <cfelse>
+            <cfset drvFile = createObject("java", "java.io.File").init(drvLoc)>
+        </cfif>
+        <cfset drvJar = createObject("java", "java.util.jar.JarFile").init(drvFile)>
         <cfset drvVer = drvJar.getManifest().getMainAttributes().getValue("Bundle-Version")>
         <cfset drvJar.close()>
         <cfif isDefined("drvVer")>
@@ -204,8 +211,10 @@
 <cfflush>
 
 <!--- [6] Wide row + full-table scan. A row over 127 bytes crashed the fetch in the first rebuilt
-      jars ("Index 128 out of bounds"). The unfiltered scan is also what aborted on CF10 at
-      READ_COMMITTED (server error 1502) until ;pinisolation=0 was added to the datasource URL. --->
+      jars ("Index 128 out of bounds"). The unfiltered scan is also what aborts at READ_COMMITTED
+      (server error 1502) unless ;pinisolation=0 is in the datasource connection string. It runs
+      after steps 4 and 5 on purpose: Lucee moves a connection to READ_COMMITTED when a
+      cftransaction ends. --->
 <cfoutput><p class="run">[6] Wide row + full-table scan ... RUNNING</p></cfoutput>
 <cfflush>
 <cftry>
@@ -245,7 +254,9 @@
     <cfif len(scanError)>
         <cfset arrayAppend(failures, "[6] scan errored: #scanError#")>
         <cfoutput><p class="bad">[6] FAIL - #htmlEditFormat(scanError)#
-        <cfif scanError contains "Unable to continue"> (on CF10 this means the datasource URL is missing ;pinisolation=0)</cfif></p></cfoutput>
+        <cfif scanError contains "Unable to continue"> (the connection is running at READ_COMMITTED: add
+        ;pinisolation=0 to the datasource connection string. CF10 sets that level on every connection, Lucee on
+        every connection that has been through a cftransaction, such as steps 4 and 5 above)</cfif></p></cfoutput>
     <cfelseif q6scan.recordCount neq expectedRows>
         <cfset arrayAppend(failures, "[6] scan returned #q6scan.recordCount# of #expectedRows# rows")>
         <cfoutput><p class="bad">[6] FAIL - scan returned #q6scan.recordCount# of #expectedRows# rows</p></cfoutput>

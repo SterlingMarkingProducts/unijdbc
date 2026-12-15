@@ -2,6 +2,19 @@
 
 Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descriptor `bundleVersion`.
 
+## Unreleased
+
+- Test: `CreateTestTable` adds `TEST_DATE` (DATE) and `TEST_TIME` (TIME) columns with edge-case values
+  (31 Dec 1967 = day 0, 1 Jul 1965 = day -913, 00:00:00 and 23:59:59), so `TestLaterFixes`' date
+  check has data: `U2_DATEFILE=JDBCTEST`, `U2_DATECOL=TEST_DATE`. On smpaixprd `JDBCTEST` is a
+  Q-pointer to the plain file `JDBC.TEST`, not an SQL table, so there the two columns are added as
+  dictionary records instead (recipe in `driver/test/live/README.md`). Test-only: the driver and
+  extension are unchanged.
+- Verified: 2026-12-15, the user ran the live tests against smpaixprd (`WWWSMP`) and they passed,
+  including `TestLaterFixes`' date check on `JDBCTEST` `TEST_DATE`. That is the first live run of the
+  1.0.5 Calendar date conversions. `JDBC.TEST` now carries `TEST_DATE` (attribute 4, `D`, `11R`, SQL
+  type `DATE`) and `TEST_TIME` (attribute 5, `MTS`, `8R`, `TIME`) in its dictionary.
+
 ## 1.0.5 (2026-12-14)
 
 Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.5"`.

@@ -21,7 +21,8 @@ if not defined U2_USER    set "U2_USER=root"
 if not defined U2_FILE    set "U2_FILE=JDBCTEST"
 if not defined U2_ID      set "U2_ID=002"
 rem  Optional: a file and a DATE column in it, for the date check in TestLaterFixes.
-rem  After "setup", JDBCTEST has one: set U2_DATEFILE=JDBCTEST and U2_DATECOL=TEST_DATE.
+rem  JDBCTEST has TEST_DATE once it is added to its dictionary (README) or made by "setup":
+rem  set U2_DATEFILE=JDBCTEST and U2_DATECOL=TEST_DATE.
 if not defined U2_DATEFILE set "U2_DATEFILE="
 if not defined U2_DATECOL  set "U2_DATECOL="
 rem  Optional: full path of the driver jar. Default is dist\<VERSION>\ in this repo.

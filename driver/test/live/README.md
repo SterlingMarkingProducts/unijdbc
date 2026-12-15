@@ -82,7 +82,7 @@ java -cp ".;uni-jdbc-PATCHED.jar" TestLaterFixes   192.168.11.50 31438 WWWSMP ro
 `<cfquery>`/`<cftransaction>` (the code path that hung). Drop it into a web root on the CF10 or Lucee
 server and browse to `test-driver.cfm?dsn=<datasource>&tbl=JDBCTEST&id=002`. Add `&datecol=TEST_DATE` (a DATE
 column in that table) to include the DATE check. Steps 6 to 8 (wide rows and a full-table scan, DATE
-column, pool reuse) were added in 1.0.5. Output is flushed before
+column, pool reuse) were added in 1.0.6. Output is flushed before
 each step, so if the page freezes, the last `RUNNING` line is the step that hung. Step 2 deliberately
 uses an unparameterized UPDATE to exercise the plain `Statement` path; the table name is whitelisted
 and every other value is bound with `cfqueryparam`. Remove the page from the server afterwards.

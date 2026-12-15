@@ -2,13 +2,29 @@
 
 Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descriptor `bundleVersion`.
 
+## 1.0.6 (2026-12-15)
+
+Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.6"`, and Lucee datasources need
+`;pinisolation=0` (see below).
+
+The driver classes are the same as 1.0.5; only the version stamp differs. Not yet built or installed.
+
+- Extension: Pin Isolation field in the admin datasource form (`U2.cfc`) and the jdbc descriptor, passed
+  as `pinisolation`, default 0. Lucee moves a connection to READ_COMMITTED when a `<cftransaction>` ends,
+  and full-table scans on that pooled connection then abort with 1502 (found with `test-driver.cfm` on
+  Lucee 7, 2026-12-15; see "Isolation levels on UniVerse" in the driver README). Datasources that already
+  exist keep their stored connection string: re-save them in the admin, or add `;pinisolation=0` by hand
+  (Application.cfc datasources always need it by hand).
+- Test: `test-driver.cfm` gains a wide-row full-table scan, a DATE column check and repeated pool reuse.
+
 ## 1.0.5 (2026-12-14)
 
 Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.5"`.
 
 Fixes from the December 2026 code audit. All five live tests (`driver/test/live/run-tests.cmd`) passed
 against UniVerse 11.3 on 2026-12-15. `abort()` and the failed-cursor-close path are covered by
-`OfflineChecks` only. Not yet run inside Lucee or CF10.
+`OfflineChecks` only. On Lucee 7 the UPDATE and `<cftransaction>` steps of `test-driver.cfm` passed the
+same day. Not yet run inside CF10.
 
 - Driver: a cursor-close failure after a completed UPDATE/INSERT/DELETE no longer makes
   `executeUpdate()`/`execute()` throw. The row was already written, so a caller that retried would
@@ -24,13 +40,6 @@ against UniVerse 11.3 on 2026-12-15. `abort()` and the failed-cursor-close path 
   `NullPointerException`.
 - Driver: JD-Core artefact repair in `UniJDBCConnectionCfg.loadDefaultProperties()` (`byte` loop counter
   over tables of up to 95 entries; one more entry past 127 would have looped forever).
-- Extension: Pin Isolation field in the admin datasource form (`U2.cfc`) and the jdbc descriptor, passed
-  as `pinisolation`, default 0. Lucee moves a connection to READ_COMMITTED when a `<cftransaction>` ends,
-  and full-table scans on that pooled connection then abort with 1502 (found with `test-driver.cfm` on
-  Lucee 7, 2026-12-15; see "Isolation levels on UniVerse" in the driver README). Datasources that already
-  exist keep their stored connection string: re-save them in the admin, or add `;pinisolation=0` by hand
-  (Application.cfc datasources always need it by hand).
-- Test: `test-driver.cfm` gains a wide-row full-table scan, a DATE column check and repeated pool reuse.
 - Build: `driver/test/offline/OfflineChecks.java` runs in every driver build, after `VerifyJar`.
   It covers the result-drain contract, the write/close fix, `DeciConfig` and isolation, with no server.
 - Test: `driver/test/live/TestLaterFixes.java` covers `isValid()`, rows wider than 127 bytes,

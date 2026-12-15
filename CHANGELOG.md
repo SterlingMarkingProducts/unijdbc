@@ -10,6 +10,10 @@ Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descr
   Q-pointer to the plain file `JDBC.TEST`, not an SQL table, so there the two columns are added as
   dictionary records instead (recipe in `driver/test/live/README.md`). Test-only: the driver and
   extension are unchanged.
+- Verified: 2026-12-15, the user ran the live tests against smpaixprd (`WWWSMP`) and they passed,
+  including `TestLaterFixes`' date check on `JDBCTEST` `TEST_DATE`. That is the first live run of the
+  1.0.5 Calendar date conversions. `JDBC.TEST` now carries `TEST_DATE` (attribute 4, `D`, `11R`, SQL
+  type `DATE`) and `TEST_TIME` (attribute 5, `MTS`, `8R`, `TIME`) in its dictionary.
 
 ## 1.0.5 (2026-12-14)
 

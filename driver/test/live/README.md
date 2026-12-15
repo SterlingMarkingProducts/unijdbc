@@ -98,7 +98,7 @@ URL format the driver expects (used by all tests):
 | `TestUniJDBC` | Connectivity, JDBC 4 close/isValid idempotency, rollback-on-close (no-op UPDATE) | seconds |
 | `TestRealUpdate` | Real data-mutating UPDATEs, autoCommit true and false, rollback-on-close verified by read-back | seconds |
 | `TestPreparedLikeCF` | PreparedStatement.execute() path exactly as CF calls it, incl. connection reuse and `?` parameter binding | seconds |
-| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`; after `setup`, use `JDBCTEST TEST_DATE`. Added in 1.0.5 and **not yet run against a server**. | seconds |
+| `TestLaterFixes` | `isValid()`, rows wider than 127 bytes, isolation get/set and `pinisolation=0`. Two extra arguments (`dateFile dateColumn`) add a DATE column read through `getDate(int, Calendar)` and `getTimestamp`; after `setup`, use `JDBCTEST TEST_DATE`. Added in 1.0.5. **Passed against smpaixprd on 2026-12-15**, including the date check on `JDBCTEST TEST_DATE` (user report). | seconds |
 
 Example:
 

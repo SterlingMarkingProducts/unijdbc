@@ -1,10 +1,15 @@
 <!---
   UniJDBC patched-driver verification page  (works on ColdFusion 10+ and Lucee 5+)
 
-  WRITES TO UNIVERSE: steps 2-5 run UPDATEs. Test account and table only (see README.md).
+  WRITES TO UNIVERSE: steps 2-6 run UPDATEs. Test account and table only (see README.md).
 
   Usage:  drop into a web root and browse to it. Defaults below can be
           overridden in the URL:  test-driver.cfm?dsn=f80&tbl=JDBCTEST&id=002
+          Add &datecol=TEST_DATE (a DATE column in the same table) to run step 7.
+
+  Steps 6-8 cover the later fixes: rows wider than 127 bytes and a full-table scan
+  (the scan is also the CF10 isolation check: without ;pinisolation=0 it can abort
+  with "Unable to continue. Aborting!"), DATE columns, and repeated pool reuse.
 
   How to read it: output is flushed BEFORE each test runs. The pre-patch bug
   hangs the request inside the engine's result-drain loop after any UPDATE,
@@ -17,14 +22,20 @@
 <cfparam name="url.dsn" default="f80">
 <cfparam name="url.tbl" default="JDBCTEST">
 <cfparam name="url.id"  default="002">
+<cfparam name="url.datecol" default="">
 
 <cfset dsn = url.dsn>
 <cfset tbl = url.tbl>
 <cfset rid = url.id>
+<cfset datecol = url.datecol>
 
 <!--- a table name cannot be a bind parameter, so it is whitelisted; the id is always bound --->
 <cfif NOT reFindNoCase("^[A-Z0-9._-]+$", tbl) OR NOT reFindNoCase("^[A-Z0-9._-]+$", rid)>
     <cfoutput><p>tbl/id may only contain letters, digits, dot, dash, underscore.</p></cfoutput>
+    <cfabort>
+</cfif>
+<cfif len(datecol) AND NOT reFindNoCase("^[A-Z0-9._]+$", datecol)>
+    <cfoutput><p>datecol may only contain letters, digits, dot, underscore.</p></cfoutput>
     <cfabort>
 </cfif>
 
@@ -54,9 +65,24 @@
     <cfset drvClass = createObject("java", "com.rs.u2.jdbc.UniJDBCDriver").getClass()>
     <cfset drvLoc = drvClass.getProtectionDomain().getCodeSource().getLocation().toString()>
     <cfoutput><p class="ok">[0] Driver resolved from: #htmlEditFormat(drvLoc)#</p></cfoutput>
+    <cftry>
+        <cfset drvJar = createObject("java", "java.util.jar.JarFile").init(
+            createObject("java", "java.io.File").init(drvClass.getProtectionDomain().getCodeSource().getLocation().toURI()))>
+        <cfset drvVer = drvJar.getManifest().getMainAttributes().getValue("Bundle-Version")>
+        <cfset drvJar.close()>
+        <cfif isDefined("drvVer")>
+            <cfoutput><p class="ok">[0] Jar Bundle-Version: #htmlEditFormat(drvVer)#</p></cfoutput>
+        <cfelse>
+            <cfoutput><p class="ok">[0] Jar has no Bundle-Version header (a stock or hand-built jar)</p></cfoutput>
+        </cfif>
+        <cfcatch type="any">
+            <cfoutput><p class="ok">[0] Could not read the jar manifest: #htmlEditFormat(cfcatch.message)#</p></cfoutput>
+        </cfcatch>
+    </cftry>
     <cfcatch type="any">
         <cfoutput><p class="ok">[0] createObject cannot see the driver class (normal on Lucee: the
-        OSGi bundle is only visible to the datasource itself): #htmlEditFormat(cfcatch.message)#</p></cfoutput>
+        OSGi bundle is only visible to the datasource itself; check the version on the admin's Bundles page):
+        #htmlEditFormat(cfcatch.message)#</p></cfoutput>
     </cfcatch>
 </cftry>
 <cfflush>
@@ -177,18 +203,119 @@
 </cftry>
 <cfflush>
 
-<!--- [6] pool health: one more query proves the connection went back clean --->
-<cfoutput><p class="run">[6] Post-test SELECT (connection returned to pool healthy) ... RUNNING</p></cfoutput>
+<!--- [6] Wide row + full-table scan. A row over 127 bytes crashed the fetch in the first rebuilt
+      jars ("Index 128 out of bounds"). The unfiltered scan is also what aborted on CF10 at
+      READ_COMMITTED (server error 1502) until ;pinisolation=0 was added to the datasource URL. --->
+<cfoutput><p class="run">[6] Wide row + full-table scan ... RUNNING</p></cfoutput>
+<cfflush>
+<cftry>
+    <cfset wide = repeatString("0123456789", 9)>
+    <cfquery name="q6before" datasource="#dsn#">
+        SELECT TEXT FROM #tbl# WHERE ID = <cfqueryparam cfsqltype="cf_sql_varchar" value="#rid#">
+    </cfquery>
+    <cfset t = getTickCount()>
+    <cfquery datasource="#dsn#">
+        UPDATE #tbl# SET TEXT = <cfqueryparam cfsqltype="cf_sql_varchar" value="#wide#">
+        WHERE ID = <cfqueryparam cfsqltype="cf_sql_varchar" value="#rid#">
+    </cfquery>
+    <cfset scanError = "">
+    <cftry>
+        <cfquery name="q6count" datasource="#dsn#">
+            SELECT COUNT(*) FROM #tbl#
+        </cfquery>
+        <cfset expectedRows = q6count[listFirst(q6count.columnList)][1]>
+        <cfquery name="q6scan" datasource="#dsn#">
+            SELECT ID, TEXT, TEXT AS TEXT2 FROM #tbl#
+        </cfquery>
+        <cfset wideOk = false>
+        <cfloop query="q6scan">
+            <cfif trim(q6scan.ID) eq rid AND q6scan.TEXT eq wide AND q6scan.TEXT2 eq wide>
+                <cfset wideOk = true>
+            </cfif>
+        </cfloop>
+        <cfcatch type="any">
+            <cfset scanError = cfcatch.message>
+        </cfcatch>
+    </cftry>
+    <!--- put the old value back whatever happened --->
+    <cfquery datasource="#dsn#">
+        UPDATE #tbl# SET TEXT = <cfqueryparam cfsqltype="cf_sql_varchar" value="#q6before.TEXT#">
+        WHERE ID = <cfqueryparam cfsqltype="cf_sql_varchar" value="#rid#">
+    </cfquery>
+    <cfif len(scanError)>
+        <cfset arrayAppend(failures, "[6] scan errored: #scanError#")>
+        <cfoutput><p class="bad">[6] FAIL - #htmlEditFormat(scanError)#
+        <cfif scanError contains "Unable to continue"> (on CF10 this means the datasource URL is missing ;pinisolation=0)</cfif></p></cfoutput>
+    <cfelseif q6scan.recordCount neq expectedRows>
+        <cfset arrayAppend(failures, "[6] scan returned #q6scan.recordCount# of #expectedRows# rows")>
+        <cfoutput><p class="bad">[6] FAIL - scan returned #q6scan.recordCount# of #expectedRows# rows</p></cfoutput>
+    <cfelseif NOT wideOk>
+        <cfset arrayAppend(failures, "[6] 90-character value did not come back intact")>
+        <cfoutput><p class="bad">[6] FAIL - the 90-character value did not come back intact</p></cfoutput>
+    <cfelse>
+        <cfoutput><p class="ok">[6] PASS - #q6scan.recordCount# of #expectedRows# rows, wide values intact, in #getTickCount()-t# ms</p></cfoutput>
+    </cfif>
+    <cfcatch type="any">
+        <cfset arrayAppend(failures, "[6] wide-row test errored: #cfcatch.message#")>
+        <cfoutput><p class="bad">[6] FAIL - #htmlEditFormat(cfcatch.message)#</p></cfoutput>
+    </cfcatch>
+</cftry>
+<cfflush>
+
+<!--- [7] DATE column. Lucee reads DATE columns with getDate(int, Calendar), which the vendor never
+      implemented ("Can not convert to : Date object"). Optional: needs &datecol=<column>. --->
+<cfif len(datecol)>
+    <cfoutput><p class="run">[7] DATE column #htmlEditFormat(datecol)# ... RUNNING</p></cfoutput>
+    <cfflush>
+    <cftry>
+        <cfset t = getTickCount()>
+        <cfquery name="q7" datasource="#dsn#">
+            SELECT #datecol# FROM #tbl#
+        </cfquery>
+        <cfset dateSeen = "">
+        <cfset dateBad = "">
+        <cfloop query="q7">
+            <cfset dv = q7[datecol][q7.currentRow]>
+            <cfif len(dv)>
+                <cfif isDate(dv)>
+                    <cfif NOT len(dateSeen)><cfset dateSeen = dateFormat(dv, "yyyy-mm-dd")></cfif>
+                <cfelse>
+                    <cfset dateBad = dv>
+                </cfif>
+            </cfif>
+        </cfloop>
+        <cfif len(dateBad)>
+            <cfset arrayAppend(failures, "[7] value is not a date: #dateBad#")>
+            <cfoutput><p class="bad">[7] FAIL - '#htmlEditFormat(dateBad)#' did not come back as a date</p></cfoutput>
+        <cfelseif NOT len(dateSeen)>
+            <cfoutput><p class="ok">[7] No non-empty value in #htmlEditFormat(datecol)# - the query ran, nothing to compare</p></cfoutput>
+        <cfelse>
+            <cfoutput><p class="ok">[7] PASS - #q7.recordCount# rows read, first date #dateSeen#, in #getTickCount()-t# ms</p></cfoutput>
+        </cfif>
+        <cfcatch type="any">
+            <cfset arrayAppend(failures, "[7] DATE column errored: #cfcatch.message#")>
+            <cfoutput><p class="bad">[7] FAIL - #htmlEditFormat(cfcatch.message)#</p></cfoutput>
+        </cfcatch>
+    </cftry>
+<cfelse>
+    <cfoutput><p class="run">[7] DATE column - SKIPPED (add &amp;datecol=&lt;column&gt; to the URL to run it)</p></cfoutput>
+</cfif>
+<cfflush>
+
+<!--- [8] pool health: repeated queries prove connections go back clean and are reused --->
+<cfoutput><p class="run">[8] Post-test SELECT x 5 (connections returned to pool healthy) ... RUNNING</p></cfoutput>
 <cfflush>
 <cftry>
     <cfset t = getTickCount()>
-    <cfquery name="q6" datasource="#dsn#">
-        SELECT ID FROM #tbl# WHERE ID = <cfqueryparam cfsqltype="cf_sql_varchar" value="#rid#">
-    </cfquery>
-    <cfoutput><p class="ok">[6] PASS - pool connection healthy, #getTickCount()-t# ms</p></cfoutput>
+    <cfloop from="1" to="5" index="n">
+        <cfquery name="q8" datasource="#dsn#">
+            SELECT ID FROM #tbl# WHERE ID = <cfqueryparam cfsqltype="cf_sql_varchar" value="#rid#">
+        </cfquery>
+    </cfloop>
+    <cfoutput><p class="ok">[8] PASS - pool connection healthy, 5 queries in #getTickCount()-t# ms</p></cfoutput>
     <cfcatch type="any">
-        <cfset arrayAppend(failures, "[6] post-test SELECT errored: #cfcatch.message#")>
-        <cfoutput><p class="bad">[6] FAIL - #htmlEditFormat(cfcatch.message)#</p></cfoutput>
+        <cfset arrayAppend(failures, "[8] post-test SELECT errored: #cfcatch.message#")>
+        <cfoutput><p class="bad">[8] FAIL - #htmlEditFormat(cfcatch.message)#</p></cfoutput>
     </cfcatch>
 </cftry>
 

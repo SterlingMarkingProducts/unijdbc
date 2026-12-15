@@ -8,7 +8,7 @@ Packages the driver jar as `universe-<version>.lex`.
 |---|---|
 | `META-INF/MANIFEST.MF` | `src/META-INF/MANIFEST.template.mf` (`@VERSION@`, `@BUILD_DATE@`, `@GIT@` filled in) |
 | `META-INF/logo.png` | `src/META-INF/logo.png` (`logo.svg` is the editable source) |
-| `context/admin/dbdriver/U2.cfc` | `src/context/admin/dbdriver/U2.cfc`: the "Universe" type in the Lucee admin datasource form, with the Client Encoding, Max Fetch Buffer and Max Fetch Columns fields |
+| `context/admin/dbdriver/U2.cfc` | `src/context/admin/dbdriver/U2.cfc`: the "Universe" type in the Lucee admin datasource form, with the Client Encoding, Max Fetch Buffer, Max Fetch Columns and Pin Isolation fields |
 | `jars/com.rs.u2.jdbc-<version>.jar` | the driver from `dist\<version>\` |
 
 ## Identity rules

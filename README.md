@@ -83,7 +83,7 @@ this.datasources["smp"] = {
   class: "com.rs.u2.jdbc.UniJDBCDriver",
   bundleName: "com.rs.u2.jdbc",
   bundleVersion: "1.0.3",
-  connectionString: "jdbc:rs-u2://smpaixprd:31438/SMP;dbmstype=UNIVERSE;clientencoding=Cp1252",
+  connectionString: "jdbc:rs-u2://smpaixprd:31438/SMP;dbmstype=UNIVERSE;clientencoding=Cp1252;pinisolation=0",
   username: "...",
   password: "..."
 };

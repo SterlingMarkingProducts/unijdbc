@@ -59,7 +59,10 @@ echo Table:   %U2_FILE%  record %U2_ID%
 echo.
 
 if not exist "%OUT%" mkdir "%OUT%"
-"%JAVAC%" -nowarn -encoding UTF-8 -d "%OUT%" -classpath "%U2_JAR%" "%HERE%*.java"
+rem  javac on Windows does not expand *.java itself, so list the files for it.
+set "SRCS="
+for %%F in ("%HERE%*.java") do call set SRCS=%%SRCS%% "%%~fF"
+"%JAVAC%" -nowarn -encoding UTF-8 -d "%OUT%" -classpath "%U2_JAR%" %SRCS%
 if errorlevel 1 (
   echo Compile failed.
   exit /b 2

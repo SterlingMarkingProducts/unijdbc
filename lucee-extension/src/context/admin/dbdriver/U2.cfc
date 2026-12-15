@@ -1,5 +1,5 @@
 <cfcomponent extends="types.Driver" implements="types.IDatasource">
-	<cfset this.dsn="jdbc:rs-u2://{host}:{port}/{database};dbmstype=UNIVERSE;user={username};password={password};clientencoding={clientencoding};maxfetchbuff={maxfetchbuff};maxfetchcols={maxfetchcols}">
+	<cfset this.dsn="jdbc:rs-u2://{host}:{port}/{database};dbmstype=UNIVERSE;user={username};password={password};clientencoding={clientencoding};maxfetchbuff={maxfetchbuff};maxfetchcols={maxfetchcols};pinisolation={pinisolation}">
 	<cfset this.className="com.rs.u2.jdbc.UniJDBCDriver">
 
 	<cfset this.type.port=this.TYPE_FREE>
@@ -15,7 +15,13 @@
 	      defaults below are the driver's own (8192 bytes, 400 column values). The
 	      stock driver threw NumberFormatException on a blank value; HAWSER's
 	      UniJDBCConnectionCfg now keeps the default instead, but the fields stay
-	      required so the URL always states the limits. --->
+	      required so the URL always states the limits.
+	      pinisolation: holds the session at one isolation level and makes the driver
+	      ignore setTransactionIsolation(). Lucee needs it: when a cftransaction ends it
+	      resets the connection to READ_COMMITTED (it reads the driver's level 0 as
+	      "unknown"), and full-table scans on that pooled connection then abort with
+	      "Unable to continue. Aborting!" (server error 1502). A blank value is ignored
+	      by the driver, which leaves the level to the engine. --->
 	<cfset fields=array(
 		field(displayName="Client Encoding",
 			name="clientencoding",
@@ -31,7 +37,12 @@
 			name="maxfetchcols",
 			defaultValue="400",
 			required=true,
-			description="Column values the server may put in one fetch buffer (UCI MAXFETCHCOLS). Each value of a multivalued column counts. Driver default 400; raise it (e.g. 1000) for very wide results.")
+			description="Column values the server may put in one fetch buffer (UCI MAXFETCHCOLS). Each value of a multivalued column counts. Driver default 400; raise it (e.g. 1000) for very wide results."),
+		field(displayName="Pin Isolation",
+			name="pinisolation",
+			defaultValue="0",
+			required=false,
+			description="Holds every connection at this JDBC isolation level: 0 (none, UniVerse's own default), 1, 2, 4 or 8. Keep 0 unless you need read locks: without a pin, Lucee switches a connection to READ_COMMITTED after its first cftransaction and full-table SELECTs then fail with ""Unable to continue. Aborting!"". While pinned, cftransaction isolation attributes are ignored. Leave empty to let Lucee choose.")
 	)>
 	
 	<cffunction name="getName" returntype="string" output="no"

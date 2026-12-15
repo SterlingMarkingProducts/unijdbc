@@ -7,4 +7,4 @@ description: "JDBC Driver for the U2 Universe Database. Rocket uni-jdbc 2.161.2,
 category: "Datasource"
 lucee-core-version: "5.0.0.019"
 start-bundles: false
-jdbc: "[{'label':'Universe','id':'rs-u2','connectionString':'jdbc:rs-u2://{host}:{port}/{database};dbmstype=UNIVERSE;user={username};password={password};clientencoding={clientencoding};maxfetchbuff={maxfetchbuff};maxfetchcols={maxfetchcols}','class':'com.rs.u2.jdbc.UniJDBCDriver','bundleName':'com.rs.u2.jdbc','bundleVersion':'@VERSION@'}]"
+jdbc: "[{'label':'Universe','id':'rs-u2','connectionString':'jdbc:rs-u2://{host}:{port}/{database};dbmstype=UNIVERSE;user={username};password={password};clientencoding={clientencoding};maxfetchbuff={maxfetchbuff};maxfetchcols={maxfetchcols};pinisolation={pinisolation}','class':'com.rs.u2.jdbc.UniJDBCDriver','bundleName':'com.rs.u2.jdbc','bundleVersion':'@VERSION@'}]"

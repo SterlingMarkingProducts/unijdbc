@@ -31,7 +31,7 @@
   check("admin datasource form U2.cfc deployed", fileExists(adminCfc), adminCfc);
   if (fileExists(adminCfc)) {
     cfcText = fileRead(adminCfc);
-    for (f in ["clientencoding", "maxfetchbuff", "maxfetchcols"]) {
+    for (f in ["clientencoding", "maxfetchbuff", "maxfetchcols", "pinisolation"]) {
       check("U2.cfc has the " & f & " field", reFindNoCase('name="' & f & '"', cfcText) && findNoCase(f & "={" & f & "}", cfcText));
     }
   }

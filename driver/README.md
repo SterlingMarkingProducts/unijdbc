@@ -145,6 +145,13 @@ What that means in practice:
   `950604 Fatal error: ISOLATION level cannot be changed during a transaction` (*BASIC SQL Client Interface
   Guide* p. 49). The stock driver says it defers the change until commit or rollback (*JDBC Developer Guide*
   p. 41); `pinisolation` ignores the request altogether.
+- **Lucee needs `pinisolation=0` too.** When a `<cftransaction>` ends, Lucee resets the connection to the
+  datasource's default isolation (`DatasourceManagerImpl.end()`). It learns that default from the first
+  connection's `getTransactionIsolation()`, and treats the 0 this driver reports as "unknown, use
+  READ_COMMITTED" (`DataSourceSupport.getValidTransactionIsolation()`, Lucee 7.0 source). So every pooled
+  connection that has been through a `<cftransaction>` runs at level 2 from then on, and full-table scans on
+  it abort with 1502. Seen with `test-driver.cfm` step 6 on Lucee 7, 2026-12-15. Without the pin the failure
+  looks random, because it depends on which pooled connection a query gets.
 - **Error 1502 is not in Rocket's manuals.** "Unable to continue. Aborting!" on a SELECT scan at level 2 that
   meets a locked record is our own finding, from `docs/traces/cf10.txt` (July 2026).
 

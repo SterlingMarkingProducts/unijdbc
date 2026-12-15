@@ -6,8 +6,9 @@ Versions are lock-step: extension version = driver `Bundle-Version` = jdbc descr
 
 Deploy note: datasources that pin the bundle need `bundleVersion: "1.0.5"`.
 
-Fixes from the December 2026 code audit. Verified offline only (compile, `VerifyJar`, `OfflineChecks`);
-not yet run against UniVerse. Run `driver/test/live/TestLaterFixes` before deploying.
+Fixes from the December 2026 code audit. All five live tests (`driver/test/live/run-tests.cmd`) passed
+against UniVerse 11.3 on 2026-12-15. `abort()` and the failed-cursor-close path are covered by
+`OfflineChecks` only. Not yet run inside Lucee or CF10.
 
 - Driver: a cursor-close failure after a completed UPDATE/INSERT/DELETE no longer makes
   `executeUpdate()`/`execute()` throw. The row was already written, so a caller that retried would
